@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Builder</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #eef2f6; color: #1a1a1a; }
+        .app-header {
+            background: linear-gradient(135deg, #0c8088 0%, #0a5c5f 100%);
+            color: white; padding: 18px 0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .app-header .logo { font-size: 1.5rem; font-weight: 900; }
+        .app-header .logo i { color: #ffce32; }
+        .app-header .logo span { color: #ffce32; }
+        .btn-ai {
+            background: linear-gradient(135deg, #ffce32, #f4a261);
+            color: #0b3a3e; border: none; font-weight: 800;
+            padding: 10px 22px; border-radius: 25px; transition: all 0.3s;
+        }
+        .btn-ai:hover { transform: translateY(-2px); box-shadow: 0 5px 18px rgba(244,162,97,0.5); }
+        .builder-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px; align-items: start; }
+        @media (max-width: 992px) { .builder-grid { grid-template-columns: 1fr; } }
+        .panel { background: white; border-radius: 14px; padding: 22px; box-shadow: 0 3px 14px rgba(0,0,0,0.06); }
+        .panel h3 { font-size: 1.1rem; font-weight: 800; color: #0b3a3e; margin-bottom: 16px; }
+        label { font-size: 0.8rem; font-weight: 700; color: #475569; margin-bottom: 4px; display: block; }
+        .form-control, .form-select { border-radius: 8px; border: 1.5px solid #d7dee4; font-size: 0.9rem; }
+        .form-control:focus { border-color: #0c8088; box-shadow: 0 0 0 3px rgba(12,128,136,0.12); }
+        .field { margin-bottom: 14px; }
+        .entry-card { background: #f8fafb; border: 1px solid #e3e9ee; border-radius: 10px; padding: 14px; margin-bottom: 12px; position: relative; }
+        .btn-add { width: 100%; border: 2px dashed #0c8088; color: #0c8088; background: white; border-radius: 8px; padding: 8px; font-weight: 700; transition: all 0.3s; }
+        .btn-add:hover { background: #e8f4f5; }
+        .btn-remove { position: absolute; top: 10px; right: 10px; background: #ef4444; color: white; border: none; width: 26px; height: 26px; border-radius: 50%; font-size: 0.8rem; }
+        .btn-remove:hover { background: #dc2626; }
+        .hint { font-size: 0.75rem; color: #94a3b8; margin-top: 3px; }
+        .ai-status { font-size: 0.82rem; color: #0c8088; font-weight: 600; margin-top: 8px; min-height: 18px; }
+
+        /* Template switcher */
+        .template-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+        .template-tab { flex: 1; text-align: center; padding: 8px; border: 2px solid #e3e9ee; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: all 0.3s; color: #64748b; }
+        .template-tab.active { border-color: #0c8088; color: #0c8088; background: #e8f4f5; }
+
+        /* Resume preview */
+        .resume-paper {
+            background: white; border-radius: 8px; padding: 36px 40px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1); min-height: 800px;
+            font-size: 0.9rem; line-height: 1.5;
+        }
+        .r-name { font-size: 1.9rem; font-weight: 800; color: #0b3a3e; }
+        .r-title { font-size: 1rem; font-weight: 600; color: #0c8088; margin-bottom: 6px; }
+        .r-contact { font-size: 0.8rem; color: #555; display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+        .r-section-title { font-size: 0.95rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid #0c8088; padding-bottom: 3px; margin: 18px 0 10px; color: #0b3a3e; }
+        .r-summary { color: #333; }
+        .r-item { margin-bottom: 12px; }
+        .r-item-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+        .r-role { font-weight: 700; color: #1a1a1a; }
+        .r-org { font-weight: 600; color: #0c8088; }
+        .r-date { font-size: 0.78rem; color: #888; }
+        .r-bullets { margin: 4px 0 0 18px; padding: 0; }
+        .r-bullets li { margin-bottom: 3px; color: #333; }
+        .r-skills { display: flex; flex-wrap: wrap; gap: 6px; }
+        .r-skill { background: #e8f4f5; color: #0c8088; padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; }
+
+        /* Templates */
+        .tpl-modern .r-name { color: #0c8088; }
+        .tpl-modern .r-section-title { border-bottom: none; border-left: 4px solid #0c8088; padding-left: 10px; }
+        .tpl-minimal .r-name { font-weight: 400; letter-spacing: 2px; }
+        .tpl-minimal .r-section-title { border-bottom: 1px solid #ccc; color: #555; }
+
+        .preview-actions { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+        .btn-outline-ai { border: 1.5px solid #0c8088; color: #0c8088; background: white; border-radius: 8px; padding: 8px 16px; font-weight: 700; transition: all 0.3s; }
+        .btn-outline-ai:hover { background: #0c8088; color: white; }
+
+        @media print {
+            body { background: white; }
+            .app-header, .panel:first-child, .preview-actions, .template-tabs { display: none !important; }
+            .builder-grid { display: block; padding: 0; }
+            .panel { box-shadow: none; }
+            .resume-paper { box-shadow: none; min-height: auto; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <div class="container d-flex align-items-center justify-content-between">
+            <div class="logo"><i class="fas fa-robot"></i> AI <span>Resume Builder</span></div>
+            <button class="btn-ai" id="aiGenerate"><i class="fas fa-magic me-1"></i> Generate with AI</button>
+        </div>
+    </header>
+
+    <div class="container-fluid">
+        <div class="builder-grid">
+            <!-- FORM PANEL -->
+            <div class="panel">
+                <h3><i class="fas fa-user-edit me-2"></i>Your Details</h3>
+
+                <div class="field">
+                    <label>Full Name</label>
+                    <input type="text" class="form-control" id="fName" placeholder="Jane Doe">
+                </div>
+                <div class="field">
+                    <label>Professional Title</label>
+                    <input type="text" class="form-control" id="fTitle" placeholder="Senior Software Engineer">
+                </div>
+                <div class="row">
+                    <div class="col-6 field">
+                        <label>Email</label>
+                        <input type="email" class="form-control" id="fEmail" placeholder="jane@email.com">
+                    </div>
+                    <div class="col-6 field">
+                        <label>Phone</label>
+                        <input type="text" class="form-control" id="fPhone" placeholder="+91 98765 43210">
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Location & Links</label>
+                    <input type="text" class="form-control" id="fLinks" placeholder="Bengaluru · linkedin.com/in/jane · github.com/jane">
+                </div>
+
+                <div class="field">
+                    <label>Professional Summary</label>
+                    <textarea class="form-control" id="fSummary" rows="3" placeholder="Briefly describe your experience. The AI will polish it."></textarea>
+                    <div class="hint">Tip: leave blank and let AI write it from your title & skills.</div>
+                </div>
+
+                <h3 class="mt-4"><i class="fas fa-briefcase me-2"></i>Work Experience</h3>
+                <div id="expList"></div>
+                <button class="btn-add" id="addExp"><i class="fas fa-plus me-1"></i> Add Experience</button>
+
+                <h3 class="mt-4"><i class="fas fa-graduation-cap me-2"></i>Education</h3>
+                <div id="eduList"></div>
+                <button class="btn-add" id="addEdu"><i class="fas fa-plus me-1"></i> Add Education</button>
+
+                <div class="field mt-4">
+                    <label>Skills (comma separated)</label>
+                    <input type="text" class="form-control" id="fSkills" placeholder="JavaScript, React, Node.js, SQL">
+                    <div class="hint">AI will standardize and suggest related skills.</div>
+                </div>
+
+                <div class="ai-status" id="aiStatus"></div>
+            </div>
+
+            <!-- PREVIEW PANEL -->
+            <div class="panel">
+                <div class="preview-actions">
+                    <div class="template-tabs flex-grow-1">
+                        <div class="template-tab active" data-tpl="classic">Classic</div>
+                        <div class="template-tab" data-tpl="modern">Modern</div>
+                        <div class="template-tab" data-tpl="minimal">Minimal</div>
+                    </div>
+                    <button class="btn-outline-ai" id="downloadBtn"><i class="fas fa-download me-1"></i> Download</button>
+                    <button class="btn-outline-ai" id="printBtn"><i class="fas fa-print me-1"></i> Print / PDF</button>
+                </div>
+                <div class="resume-paper tpl-classic" id="resumePaper">
+                    <div class="r-name" id="rName">Your Name</div>
+                    <div class="r-title" id="rTitle">Professional Title</div>
+                    <div class="r-contact" id="rContact"></div>
+
+                    <div class="r-section-title">Summary</div>
+                    <div class="r-summary" id="rSummary">Your polished professional summary will appear here after you generate with AI.</div>
+
+                    <div class="r-section-title">Experience</div>
+                    <div id="rExperience"><div class="r-item"><div class="r-org">Add your experience on the left to see it here.</div></div></div>
+
+                    <div class="r-section-title">Education</div>
+                    <div id="rEducation"><div class="r-item"><div class="r-org">Add your education on the left to see it here.</div></div></div>
+
+                    <div class="r-section-title">Skills</div>
+                    <div class="r-skills" id="rSkills"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTpl = 'classic';
+        const $ = id => document.getElementById(id);
+
+        // ----- Dynamic experience entries -----
+        function makeExpEntry() {
+            const div = document.createElement('div');
+            div.className = 'entry-card';
+            div.innerHTML = `
+                <button class="btn-remove" type="button">&times;</button>
+                <div class="field">
+                    <label>Role</label>
+                    <input type="text" class="form-control exp-role" placeholder="Software Engineer">
+                </div>
+                <div class="field">
+                    <label>Company</label>
+                    <input type="text" class="form-control exp-org" placeholder="Acme Corp">
+                </div>
+                <div class="field">
+                    <label>Dates</label>
+                    <input type="text" class="form-control exp-date" placeholder="Jan 2022 – Present">
+                </div>
+                <div class="field">
+                    <label>Description (one achievement per line)</label>
+                    <textarea class="form-control exp-desc" rows="3" placeholder="Built a dashboard that reduced load time by 40%"></textarea>
+                    <div class="hint">AI will turn these into strong bullet points.</div>
+                </div>`;
+            div.querySelector('.btn-remove').addEventListener('click', () => { div.remove(); render(); });
+            return div;
+        }
+        function makeEduEntry() {
+            const div = document.createElement('div');
+            div.className = 'entry-card';
+            div.innerHTML = `
+                <button class="btn-remove" type="button">&times;</button>
+                <div class="field">
+                    <label>Degree / Course</label>
+                    <input type="text" class="form-control edu-degree" placeholder="B.Tech in Computer Science">
+                </div>
+                <div class="field">
+                    <label>School / University</label>
+                    <input type="text" class="form-control edu-school" placeholder="IIT Bombay">
+                </div>
+                <div class="field">
+                    <label>Year</label>
+                    <input type="text" class="form-control edu-year" placeholder="2018 – 2022">
+                </div>`;
+            div.querySelector('.btn-remove').addEventListener('click', () => { div.remove(); render(); });
+            return div;
+        }
+        $('addExp').addEventListener('click', () => { $('expList').appendChild(makeExpEntry()); render(); });
+        $('addEdu').addEventListener('click', () => { $('eduList').appendChild(makeEduEntry()); render(); });
+
+        // Seed one empty experience + education
+        $('expList').appendChild(makeExpEntry());
+        $('eduList').appendChild(makeEduEntry());
+
+        // ----- AI Generate: calls the Java servlet backend -----
+        $('aiGenerate').addEventListener('click', () => {
+            const status = $('aiStatus');
+            status.textContent = '✨ AI backend is polishing your resume...';
+            const params = new URLSearchParams();
+            params.append('name', $('fName').value);
+            params.append('title', $('fTitle').value);
+            params.append('summary', $('fSummary').value);
+            params.append('skills', $('fSkills').value);
+            document.querySelectorAll('#expList .exp-desc').forEach(ta => params.append('expDesc', ta.value));
+
+            fetch('api/resume', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.summary) $('fSummary').value = data.summary;
+                    if (data.skills) $('fSkills').value = data.skills.join(', ');
+                    const cards = document.querySelectorAll('#expList .entry-card');
+                    (data.experiences || []).forEach((exp, i) => {
+                        if (cards[i] && exp.bullets) {
+                            cards[i].querySelector('.exp-desc').value = exp.bullets.join('\n');
+                        }
+                    });
+                    render();
+                    status.textContent = '✅ Resume enhanced by Java AI backend!';
+                    setTimeout(() => status.textContent = '', 4000);
+                })
+                .catch(() => {
+                    status.textContent = '⚠️ Backend unreachable. Deploy on a servlet container (e.g. Tomcat) and call /api/resume';
+                });
+        });
+
+        // ----- Live render -----
+        function render() {
+            $('rName').textContent = $('fName').value.trim() || 'Your Name';
+            $('rTitle').textContent = $('fTitle').value.trim() || 'Professional Title';
+            const contactBits = [$('fEmail').value.trim(), $('fPhone').value.trim(), $('fLinks').value.trim()].filter(Boolean);
+            $('rContact').innerHTML = contactBits.map(c => `<span><i class="fas fa-circle" style="font-size:5px; vertical-align:middle; margin-right:5px;"></i>${c}</span>`).join('');
+            $('rSummary').textContent = $('fSummary').value.trim() || 'Your polished professional summary will appear here after you generate with AI.';
+
+            // Experience
+            const expCards = [...document.querySelectorAll('#expList .entry-card')];
+            const expHtml = expCards.map(card => {
+                const role = card.querySelector('.exp-role').value.trim();
+                const org = card.querySelector('.exp-org').value.trim();
+                const date = card.querySelector('.exp-date').value.trim();
+                const desc = card.querySelector('.exp-desc').value.trim();
+                if (!role && !org) return '';
+                const bullets = desc.split('\n').map(l => l.trim()).filter(Boolean);
+                return `<div class="r-item">
+                    <div class="r-item-head">
+                        <div><span class="r-role">${role}</span> · <span class="r-org">${org}</span></div>
+                        <div class="r-date">${date}</div>
+                    </div>
+                    ${bullets.length ? `<ul class="r-bullets">${bullets.map(b => `<li>${b}</li>`).join('')}</ul>` : ''}
+                </div>`;
+            }).join('');
+            $('rExperience').innerHTML = expHtml || '<div class="r-item"><div class="r-org">Add your experience on the left to see it here.</div></div>';
+
+            // Education
+            const eduCards = [...document.querySelectorAll('#eduList .entry-card')];
+            const eduHtml = eduCards.map(card => {
+                const degree = card.querySelector('.edu-degree').value.trim();
+                const school = card.querySelector('.edu-school').value.trim();
+                const year = card.querySelector('.edu-year').value.trim();
+                if (!degree && !school) return '';
+                return `<div class="r-item">
+                    <div class="r-item-head">
+                        <div><span class="r-role">${degree}</span> · <span class="r-org">${school}</span></div>
+                        <div class="r-date">${year}</div>
+                    </div>
+                </div>`;
+            }).join('');
+            $('rEducation').innerHTML = eduHtml || '<div class="r-item"><div class="r-org">Add your education on the left to see it here.</div></div>';
+
+            // Skills
+            const skills = $('fSkills').value.split(',').map(s => s.trim()).filter(Boolean);
+            $('rSkills').innerHTML = skills.map(s => `<span class="r-skill">${s}</span>`).join('');
+        }
+
+        // Template switcher
+        document.querySelectorAll('.template-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.template-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentTpl = tab.dataset.tpl;
+                $('resumePaper').className = 'resume-paper tpl-' + currentTpl;
+            });
+        });
+
+        // Live update on any input
+        document.querySelector('.panel').addEventListener('input', render);
+        document.querySelector('.panel').addEventListener('change', render);
+
+        // Download (save as standalone HTML)
+        $('downloadBtn').addEventListener('click', () => {
+            const content = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${$('fName').value || 'Resume'}</title>
+                <style>body{font-family:Segoe UI,sans-serif;max-width:800px;margin:40px auto;padding:0 30px;line-height:1.5;}
+                .r-name{font-size:1.9rem;font-weight:800;color:#0b3a3e;} .r-title{font-size:1rem;font-weight:600;color:#0c8088;}
+                .r-contact{font-size:.8rem;color:#555;margin:6px 0 14px;} .r-section-title{text-transform:uppercase;letter-spacing:1px;
+                border-bottom:2px solid #0c8088;padding-bottom:3px;margin:18px 0 10px;color:#0b3a3e;font-weight:800;}
+                .r-item{margin-bottom:12px;} .r-role{font-weight:700;} .r-org{font-weight:600;color:#0c8088;} .r-date{font-size:.78rem;color:#888;}
+                .r-bullets{margin:4px 0 0 18px;} .r-skills{display:flex;flex-wrap:wrap;gap:6px;} .r-skill{background:#e8f4f5;color:#0c8088;padding:3px 10px;border-radius:20px;font-size:.78rem;}</style></head>
+                <body>${$('resumePaper').innerHTML}</body></html>`;
+            const blob = new Blob([content], { type: 'text/html' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = ($('fName').value.trim() || 'resume') + '.html';
+            a.click();
+        });
+
+        $('printBtn').addEventListener('click', () => window.print());
+
+        render();
+    </script>
+</body>
+</html>
